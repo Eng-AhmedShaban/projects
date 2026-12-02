@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>إلى هدير — نبض القلب</title>
+
+  <!-- خطوط عربية فاخرة مع بدائل محلية أنيقة -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Tajawal:wght@300;400;500;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- تحميل Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            calligraphy: ['"Aref Ruqaa"', '"Amiri"', 'Georgia', 'serif'],
+            poetic: ['"Amiri"', '"Aref Ruqaa"', 'Georgia', 'serif'],
+            ui: ['"Tajawal"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --beat-duration: 1.08s;
+      --beat-scale: 1.11;
+      --glow-primary: rgba(244, 63, 94, 0.58);
+      --glow-secondary: rgba(251, 191, 36, 0.24);
+      --accent-rose: #fb7185;
+      --accent-gold: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: 'Tajawal', system-ui, -apple-system, sans-serif;
+      background-color: #060206;
+      color: #fff1f2;
+      overflow-x: hidden;
+    }
+
+    /* خلفية مخملية داكنة بأبعاد ضوئية ناعمة */
+    .velvet-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 50% 34%, rgba(190, 18, 60, 0.24) 0%, transparent 56%),
+        radial-gradient(circle at 15% 18%, rgba(245, 158, 11, 0.11) 0%, transparent 45%),
+        radial-gradient(circle at 86% 78%, rgba(159, 18, 57, 0.22) 0%, transparent 50%),
+        linear-gradient(155deg, #060206 0%, #13040e 48%, #070206 100%);
+    }
+
+    /* كرات إضاءة محيطية عائمة */
+    .ambient-orb {
+      position: fixed;
+      border-radius: 9999px;
+      filter: blur(55px);
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.65;
+      animation: orbFloat 12s ease-in-out infinite alternate;
+    }
+
+    .orb-rose {
+      width: clamp(220px, 38vw, 420px);
+      height: clamp(220px, 38vw, 420px);
+      top: 10%;
+      right: 8%;
+      background: rgba(225, 29, 72, 0.26);
+    }
+
+    .orb-gold {
+      width: clamp(180px, 30vw, 340px);
+      height: clamp(180px, 30vw, 340px);
+      bottom: 12%;
+      left: 10%;
+      background: rgba(245, 158, 11, 0.15);
+      animation-delay: -5s;
+    }
+
+    @keyframes orbFloat {
+      0% {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+      100% {
+        transform: translate3d(-18px, 22px, 0) scale(1.08);
+      }
+    }
+
+    /* لوحة الجسيمات المضيئة فوق الخلفية */
+    #sparkles-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+    }
+
+    #sparkles-canvas.sparkles-hidden {
+      opacity: 0;
+    }
+
+    /* طبقات العرض (البوابة والرسالة) مع انتقال انسيابي */
+    .view-layer {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      min-height: 100vh;
+      transition:
+        opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0.75s ease;
+    }
+
+    .view-layer.is-hidden {
+      opacity: 0;
+      transform: translateY(24px) scale(0.97);
+      visibility: hidden;
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+    }
+
+    .view-layer.is-active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      visibility: visible;
+    }
+
+    /* حاوية القلب ثلاثي الأبعاد */
+    .heart-stage {
+      perspective: 1100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      touch-action: pan-y;
+    }
+
+    .heart-halo {
+      position: absolute;
+      width: clamp(210px, 38vw, 360px);
+      height: clamp(210px, 38vw, 360px);
+      border-radius: 9999px;
+      background: radial-gradient(circle, var(--glow-primary) 0%, var(--glow-secondary) 45%, transparent 72%);
+      filter: blur(24px);
+      pointer-events: none;
+      animation: haloBeat var(--beat-duration) cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    @keyframes haloBeat {
+      0%, 100% {
+        transform: scale(0.95);
+        opacity: 0.72;
+      }
+      16% {
+        transform: scale(calc(var(--beat-scale) * 1.07));
+        opacity: 1;
+      }
+      32% {
+        transform: scale(0.98);
+        opacity: 0.84;
+      }
+      48% {
+        transform: scale(calc(1 + (var(--beat-scale) - 1) * 0.75));
+        opacity: 0.94;
+      }
+    }
+
+    .heart-tilt-box {
+      transform-style: preserve-3d;
+      transition: transform 0.2s ease-out;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .heart-pulse-core {
+      position: relative;
+      width: var(--heart-size, clamp(175px, 30vw, 255px));
+      height: calc(var(--heart-size, clamp(175px, 30vw, 255px)) * 0.92);
+      transform-style: preserve-3d;
+      animation: cardiacDoubleBeat var(--beat-duration) cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    @keyframes cardiacDoubleBeat {
+      0%, 100% {
+        transform: scale(1) translateZ(0px);
+      }
+      16% {
+        transform: scale(var(--beat-scale)) translateZ(18px);
+      }
+      32% {
+        transform: scale(0.985) translateZ(4px);
+      }
+      48% {
+        transform: scale(calc(1 + (var(--beat-scale) - 1) * 0.7)) translateZ(12px);
+      }
+      70% {
+        transform: scale(1) translateZ(0px);
+      }
+    }
+
+    .heart-layer {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .heart-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter:
+        drop-shadow(0 0 18px var(--glow-primary))
+        drop-shadow(0 0 38px rgba(190, 18, 60, 0.45));
+    }
+
+    /* الاسم المخطوط داخل القلب */
+    .heart-name-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-bottom: 10%;
+      transform: translateZ(30px);
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .heart-calligraphy-name {
+      font-family: 'Aref Ruqaa', 'Amiri', Georgia, serif;
+      font-size: var(--name-size, clamp(2rem, 4.6vw, 3.25rem));
+      font-weight: 700;
+      line-height: 1.15;
+      color: #ffffff;
+      text-shadow:
+        0 2px 10px rgba(136, 19, 55, 0.95),
+        0 0 22px rgba(255, 228, 230, 0.8),
+        0 0 36px rgba(244, 63, 94, 0.9);
+      animation: nameBeat var(--beat-duration) cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    @keyframes nameBeat {
+      0%, 100% {
+        transform: scale(1);
+      }
+      16% {
+        transform: scale(1.06);
+      }
+      48% {
+        transform: scale(1.03);
+      }
+    }
+
+    /* زر الدخول الفاخر مع نبضة وتأثير تموّج */
+    .luxury-enter-btn {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #be123c 0%, #e11d48 48%, #d97706 135%);
+      border: 1px solid rgba(254, 205, 211, 0.45);
+      box-shadow:
+        0 14px 34px -8px rgba(225, 29, 72, 0.65),
+        0 0 0 1px rgba(251, 191, 36, 0.22) inset;
+      transition:
+        transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.32s ease,
+        filter 0.3s ease;
+    }
+
+    .luxury-enter-btn:hover {
+      transform: translateY(-3px) scale(1.02);
+      filter: brightness(1.07);
+      box-shadow:
+        0 20px 44px -8px rgba(244, 63, 94, 0.82),
+        0 0 28px rgba(251, 191, 36, 0.28);
+    }
+
+    .luxury-enter-btn:active {
+      transform: translateY(0px) scale(0.985);
+    }
+
+    .ripple-wave {
+      position: absolute;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.48);
+      transform: scale(0);
+      pointer-events: none;
+      animation: rippleExpand 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes rippleExpand {
+      to {
+        transform: scale(3.6);
+        opacity: 0;
+      }
+    }
+
+    /* بطاقة الرسالة الزجاجية الفاخرة */
+    .glass-letter-card {
+      background: linear-gradient(165deg, rgba(28, 7, 19, 0.78) 0%, rgba(14, 4, 11, 0.88) 100%);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(251, 113, 133, 0.24);
+      box-shadow:
+        0 28px 70px -18px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(251, 191, 36, 0.1) inset;
+    }
+
+    .glass-bar {
+      background: rgba(20, 5, 14, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(251, 113, 133, 0.2);
+    }
+
+    .control-pill.is-selected {
+      background: linear-gradient(135deg, #e11d48, #fb7185);
+      color: #ffffff;
+      border-color: rgba(255, 228, 230, 0.55);
+      box-shadow: 0 6px 18px rgba(225, 29, 72, 0.42);
+    }
+  </style>
+</head>
+<body>
+  <!-- الخلفية المخملية والكرات الضوئية والجسيمات -->
+  <div class="velvet-bg" aria-hidden="true"></div>
+  <div class="ambient-orb orb-rose" aria-hidden="true"></div>
+  <div class="ambient-orb orb-gold" aria-hidden="true"></div>
+  <canvas id="sparkles-canvas" aria-hidden="true"></canvas>
+
+  <!-- ========================================================= -->
+  <!-- ١. شاشة البوابة / الدعوة الافتتاحية                         -->
+  <!-- ========================================================= -->
+  <section
+    id="gate-view"
+    class="view-layer is-active flex flex-col items-center justify-center px-4 sm:px-6 py-10 text-center"
+    aria-label="بوابة الدخول إلى الرسالة"
+  >
+    <div class="w-full max-w-2xl mx-auto flex flex-col items-center space-y-6 sm:space-y-8">
+      <!-- شارة علوية ذهبية-وردية -->
+      <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full glass-bar text-xs sm:text-sm font-semibold text-amber-200/95">
+        <span class="w-2 h-2 rounded-full bg-rose-400 animate-ping"></span>
+        <span>همسة خاصة مكتوبة من القلب</span>
+      </div>
+
+      <!-- القلب النابض ثلاثي الأبعاد باسم هدير -->
+      <div
+        id="gate-heart-stage"
+        class="heart-stage w-full py-2"
+        style="--heart-size: clamp(185px, 34vw, 275px); --name-size: clamp(2.1rem, 5vw, 3.4rem);"
+      >
+        <div class="heart-halo" aria-hidden="true"></div>
+
+        <div id="gate-heart-tilt" class="heart-tilt-box">
+          <div class="heart-pulse-core">
+            <!-- طبقة عمق خلفية -->
+            <div class="heart-layer" style="transform: translateZ(-14px) scale(1.03); opacity: 0.45;" aria-hidden="true">
+              <svg class="heart-svg" viewBox="0 0 240 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path
+                  d="M120 205C120 205 22 141.5 22 71.5C22 41.2 46.2 18 75.5 18C94.2 18 110.8 27.6 120 42.2C129.2 27.6 145.8 18 164.5 18C193.8 18 218 41.2 218 71.5C218 141.5 120 205 120 205Z"
+                  fill="#881337"
+                />
+              </svg>
+            </div>
+
+            <!-- طبقة القلب الرئيسية -->
+            <div class="heart-layer" style="transform: translateZ(10px);">
+              <svg class="heart-svg" viewBox="0 0 240 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <radialGradient id="gateHeartGrad" cx="38%" cy="28%" r="74%">
+                    <stop offset="0%" stop-color="#ffe4e6" />
+                    <stop offset="26%" stop-color="#fb7185" />
+                    <stop offset="68%" stop-color="#be123c" />
+                    <stop offset="100%" stop-color="#58071d" />
+                  </radialGradient>
+                  <linearGradient id="gateRimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#fde68a" stop-opacity="0.9" />
+                    <stop offset="50%" stop-color="#fda4af" stop-opacity="0.45" />
+                    <stop offset="100%" stop-color="#9f1239" stop-opacity="0.8" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M120 205C120 205 22 141.5 22 71.5C22 41.2 46.2 18 75.5 18C94.2 18 110.8 27.6 120 42.2C129.2 27.6 145.8 18 164.5 18C193.8 18 218 41.2 218 71.5C218 141.5 120 205 120 205Z"
+                  fill="url(#gateHeartGrad)"
+                  stroke="url(#gateRimGrad)"
+                  stroke-width="2.8"
+                />
+                <ellipse cx="76" cy="58" rx="28" ry="14" transform="rotate(-28 76 58)" fill="#ffffff" opacity="0.26" />
+              </svg>
+            </div>
+
+            <!-- اسم هدير المخطوط -->
+            <div class="heart-name-overlay">
+              <span class="heart-calligraphy-name dynamic-name-target">هدير</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- العنوان والوصف التمهيدي -->
+      <div class="space-y-3 max-w-lg">
+        <h1 class="font-calligraphy text-3xl sm:text-5xl font-bold text-white drop-shadow">
+          إلى <span class="text-amber-200 dynamic-name-target">هدير</span>
+        </h1>
+        <p class="text-sm sm:text-base text-rose-100/80 leading-relaxed font-normal">
+          كل نبضة هنا تحمل معنىً خاصًا وحضورًا لا يشبه سواه. اضغط بالأسفل لتفتح الرسالة وتقرأ كلماتها بهدوء.
+        </p>
+      </div>
+
+      <!-- زر الدخول الرئيسي -->
+      <div class="pt-1 flex flex-col items-center gap-3">
+        <button
+          id="open-message-btn"
+          type="button"
+          class="luxury-enter-btn px-8 sm:px-10 py-3.5 sm:py-4 rounded-2xl text-base sm:text-lg font-extrabold text-white flex items-center gap-3 cursor-pointer"
+        >
+          <span>افتح الرسالة</span>
+          <span aria-hidden="true" class="text-amber-200 text-xl leading-none">✦</span>
+        </button>
+        <span class="text-xs text-rose-200/55">
+          لمسة واحدة للانتقال إلى الرسالة الكاملة
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- ٢. شاشة الرسالة العاطفية وأدوات التحكم الأنيقة            -->
+  <!-- ========================================================= -->
+  <section
+    id="message-view"
+    class="view-layer is-hidden flex flex-col justify-between px-4 sm:px-6 py-6 sm:py-8"
+    aria-label="الرسالة المهداة إلى هدير"
+  >
+    <div class="w-full max-w-4xl mx-auto space-y-6 my-auto">
+
+      <!-- شريط تحكم علوي أنيق ومدمج -->
+      <header class="glass-bar rounded-2xl sm:rounded-3xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+        <button
+          id="replay-gate-btn"
+          type="button"
+          class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/15 border border-rose-300/20 text-xs sm:text-sm font-bold text-rose-100 transition cursor-pointer flex items-center gap-2"
+        >
+          <span aria-hidden="true">↻</span>
+          <span>إعادة عرض البوابة</span>
+        </button>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- سرعة النبض -->
+          <div class="flex items-center gap-1 bg-black/35 p-1 rounded-xl border border-white/10" role="group" aria-label="سرعة النبض">
+            <button
+              type="button"
+              data-speed="slow"
+              class="control-pill px-2.5 py-1.5 rounded-lg text-xs font-bold text-rose-100/85 hover:text-white transition cursor-pointer"
+            >
+              هادئ
+            </button>
+            <button
+              type="button"
+              data-speed="normal"
+              class="control-pill is-selected px-2.5 py-1.5 rounded-lg text-xs font-bold text-rose-100/85 hover:text-white transition cursor-pointer"
+            >
+              متوازن
+            </button>
+            <button
+              type="button"
+              data-speed="fast"
+              class="control-pill px-2.5 py-1.5 rounded-lg text-xs font-bold text-rose-100/85 hover:text-white transition cursor-pointer"
+            >
+              نابض
+            </button>
+          </div>
+
+          <!-- تبديل الجسيمات -->
+          <button
+            id="toggle-sparkles-btn"
+            type="button"
+            aria-pressed="true"
+            class="control-pill is-selected px-3 py-2 rounded-xl border border-rose-300/20 text-xs font-bold transition cursor-pointer"
+          >
+            ✦ الجسيمات: مفعّلة
+          </button>
+
+          <!-- زر فتح لوحة التخصيص الاختيارية -->
+          <button
+            id="toggle-customize-btn"
+            type="button"
+            aria-expanded="false"
+            class="px-3 py-2 rounded-xl bg-amber-400/10 hover:bg-amber-400/20 border border-amber-300/25 text-xs font-bold text-amber-200 transition cursor-pointer"
+          >
+            تخصيص النص
+          </button>
+        </div>
+      </header>
+
+      <!-- لوحة التخصيص المباشر (مطوية افتراضيًا للحفاظ على نقاء المشهد) -->
+      <div
+        id="customize-drawer"
+        class="hidden glass-bar rounded-2xl sm:rounded-3xl p-4 sm:p-5 space-y-4 border border-amber-300/25"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-extrabold text-amber-200">تخصيص الاسم والرسالة مباشرة</h2>
+          <button
+            id="restore-defaults-btn"
+            type="button"
+            class="text-xs font-bold text-rose-200 hover:text-white underline cursor-pointer"
+          >
+            استعادة النص الأصلي
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="space-y-1.5">
+            <label for="custom-name-input" class="block text-xs font-bold text-rose-200/85">
+              الاسم
+            </label>
+            <input
+              id="custom-name-input"
+              type="text"
+              maxlength="24"
+              value="هدير"
+              class="w-full bg-black/45 border border-rose-300/25 focus:border-rose-400 focus:outline-none rounded-xl px-3.5 py-2 text-sm font-bold text-white"
+            />
+          </div>
+
+          <div class="sm:col-span-2 space-y-1.5">
+            <label for="custom-message-textarea" class="block text-xs font-bold text-rose-200/85">
+              نص الرسالة
+            </label>
+            <textarea
+              id="custom-message-textarea"
+              rows="3"
+              class="w-full bg-black/45 border border-rose-300/25 focus:border-rose-400 focus:outline-none rounded-xl px-3.5 py-2 text-sm text-rose-50 leading-relaxed"
+            ></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- بطاقة الرسالة الرئيسية مع القلب المدمج -->
+      <article class="glass-letter-card rounded-3xl sm:rounded-[2rem] p-6 sm:p-10 md:p-12">
+        <div class="flex flex-col md:flex-row items-center gap-8 md:gap-10">
+
+          <!-- القلب النابض المصاحب للرسالة -->
+          <div
+            id="msg-heart-stage"
+            class="heart-stage shrink-0"
+            style="--heart-size: clamp(140px, 24vw, 185px); --name-size: clamp(1.55rem, 3.2vw, 2.2rem);"
+          >
+            <div class="heart-halo" aria-hidden="true"></div>
+            <div id="msg-heart-tilt" class="heart-tilt-box">
+              <div class="heart-pulse-core">
+                <div class="heart-layer" style="transform: translateZ(-10px) scale(1.03); opacity: 0.45;" aria-hidden="true">
+                  <svg class="heart-svg" viewBox="0 0 240 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path
+                      d="M120 205C120 205 22 141.5 22 71.5C22 41.2 46.2 18 75.5 18C94.2 18 110.8 27.6 120 42.2C129.2 27.6 145.8 18 164.5 18C193.8 18 218 41.2 218 71.5C218 141.5 120 205 120 205Z"
+                      fill="#881337"
+                    />
+                  </svg>
+                </div>
+
+                <div class="heart-layer" style="transform: translateZ(8px);">
+                  <svg class="heart-svg" viewBox="0 0 240 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                      <radialGradient id="msgHeartGrad" cx="38%" cy="28%" r="74%">
+                        <stop offset="0%" stop-color="#ffe4e6" />
+                        <stop offset="28%" stop-color="#fb7185" />
+                        <stop offset="70%" stop-color="#be123c" />
+                        <stop offset="100%" stop-color="#58071d" />
+                      </radialGradient>
+                      <linearGradient id="msgRimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#fde68a" stop-opacity="0.9" />
+                        <stop offset="50%" stop-color="#fda4af" stop-opacity="0.45" />
+                        <stop offset="100%" stop-color="#9f1239" stop-opacity="0.8" />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      d="M120 205C120 205 22 141.5 22 71.5C22 41.2 46.2 18 75.5 18C94.2 18 110.8 27.6 120 42.2C129.2 27.6 145.8 18 164.5 18C193.8 18 218 41.2 218 71.5C218 141.5 120 205 120 205Z"
+                      fill="url(#msgHeartGrad)"
+                      stroke="url(#msgRimGrad)"
+                      stroke-width="2.8"
+                    />
+                    <ellipse cx="76" cy="58" rx="28" ry="14" transform="rotate(-28 76 58)" fill="#ffffff" opacity="0.26" />
+                  </svg>
+                </div>
+
+                <div class="heart-name-overlay">
+                  <span class="heart-calligraphy-name dynamic-name-target">هدير</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- نص الرسالة الشاعرية -->
+          <div class="flex-1 text-center md:text-right space-y-5">
+            <div class="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-amber-300/95">
+              <span>✦</span>
+              <span>رسالة إلى <span class="dynamic-name-target">هدير</span></span>
+              <span>✦</span>
+            </div>
+
+            <h2 class="font-calligraphy text-2xl sm:text-4xl font-bold text-white leading-snug">
+              يا <span class="text-rose-300 dynamic-name-target">هدير</span>، يا أرقّ نبضٍ يسكن التفاصيل
+            </h2>
+
+            <div id="letter-body-container" class="font-poetic text-lg sm:text-2xl text-rose-50/95 leading-loose space-y-4"></div>
+
+            <div class="pt-3 border-t border-rose-300/15 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-amber-200/85">
+              <span>بكل صدق ودفءٍ لا ينطفئ</span>
+              <span class="font-calligraphy text-base sm:text-lg text-rose-200">
+                دائمًا في القلب: <span class="dynamic-name-target">هدير</span>
+              </span>
+            </div>
+          </div>
+
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      const DEFAULT_NAME = 'هدير';
+      const DEFAULT_PARAGRAPHS = [
+        'ما أجمل أن يكون لاسمك وقعٌ يهدّئ الضجيج، ويمنح الأيام معنىً أعمق وأكثر صفاءً في كل لحظة تمر.',
+        'في كل نبضةٍ هنا أثرٌ لحضورٍ جميل يترك في القلب طمأنينةً نادرة، وكأنّ الكلمات تتزيّن حين تُكتب إليكِ.',
+        'أتمنّى لكِ أيامًا عامرةً بالفرح، وراحة البال، وكل ما يليق بقلبكِ الطيب وحضوركِ المميز.'
+      ];
+
+      const rootEl = document.documentElement;
+      const gateView = document.getElementById('gate-view');
+      const messageView = document.getElementById('message-view');
+      const openMessageBtn = document.getElementById('open-message-btn');
+      const replayGateBtn = document.getElementById('replay-gate-btn');
+
+      const nameTargets = document.querySelectorAll('.dynamic-name-target');
+      const letterBodyContainer = document.getElementById('letter-body-container');
+
+      const speedButtons = document.querySelectorAll('[data-speed]');
+      const toggleSparklesBtn = document.getElementById('toggle-sparkles-btn');
+      const toggleCustomizeBtn = document.getElementById('toggle-customize-btn');
+      const customizeDrawer = document.getElementById('customize-drawer');
+      const customNameInput = document.getElementById('custom-name-input');
+      const customMessageTextarea = document.getElementById('custom-message-textarea');
+      const restoreDefaultsBtn = document.getElementById('restore-defaults-btn');
+
+      const sparklesCanvas = document.getElementById('sparkles-canvas');
+      const ctx = sparklesCanvas.getContext('2d');
+
+      let currentName = DEFAULT_NAME;
+      let currentParagraphs = [...DEFAULT_PARAGRAPHS];
+      let sparklesEnabled = true;
+
+      // نبضة صوتية ناعمة ومحمية بأمان عند النقر
+      function playSoftPulseTone() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const audioCtx = new AudioCtx();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(780, audioCtx.currentTime + 0.14);
+
+          gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+          gain.gain.linearRampToValueAtTime(0.045, audioCtx.currentTime + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.22);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.23);
+          osc.onended = () => {
+            audioCtx.close().catch(() => {});
+          };
+        } catch (_) {
+          // تجاهل بهدوء إذا لم يكن الصوت متاحًا
+        }
+      }
+
+      // تأثير تموّج بصري على الزر عند النقر
+      function spawnButtonRipple(btn, event) {
+        const rect = btn.getBoundingClientRect();
+        const wave = document.createElement('span');
+        wave.className = 'ripple-wave';
+        const size = Math.max(rect.width, rect.height) * 0.65;
+        wave.style.width = `${size}px`;
+        wave.style.height = `${size}px`;
+
+        const clientX = event && typeof event.clientX === 'number' && event.clientX > 0
+          ? event.clientX
+          : rect.left + rect.width / 2;
+        const clientY = event && typeof event.clientY === 'number' && event.clientY > 0
+          ? event.clientY
+          : rect.top + rect.height / 2;
+
+        wave.style.left = `${clientX - rect.left - size / 2}px`;
+        wave.style.top = `${clientY - rect.top - size / 2}px`;
+        btn.appendChild(wave);
+        wave.addEventListener('animationend', () => wave.remove());
+      }
+
+      // تحديث الاسم في جميع المواضع
+      function renderName(nameValue) {
+        const cleaned = (nameValue || '').trim() || DEFAULT_NAME;
+        currentName = cleaned;
+        nameTargets.forEach((el) => {
+          el.textContent = cleaned;
+        });
+      }
+
+      // تحديث فقرات الرسالة بأمان عبر textContent
+      function renderLetterParagraphs(paragraphs) {
+        letterBodyContainer.innerHTML = '';
+        paragraphs.forEach((text) => {
+          const p = document.createElement('p');
+          p.textContent = text;
+          letterBodyContainer.appendChild(p);
+        });
+      }
+
+      // الانتقال بين البوابة والرسالة
+      function transitionToMessage(event) {
+        spawnButtonRipple(openMessageBtn, event);
+        playSoftPulseTone();
+
+        gateView.classList.remove('is-active');
+        gateView.classList.add('is-hidden');
+
+        window.setTimeout(() => {
+          messageView.classList.remove('is-hidden');
+          messageView.classList.add('is-active');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }, 160);
+      }
+
+      function transitionToGate() {
+        playSoftPulseTone();
+        messageView.classList.remove('is-active');
+        messageView.classList.add('is-hidden');
+
+        window.setTimeout(() => {
+          gateView.classList.remove('is-hidden');
+          gateView.classList.add('is-active');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }, 160);
+      }
+
+      openMessageBtn.addEventListener('click', transitionToMessage);
+      replayGateBtn.addEventListener('click', transitionToGate);
+
+      // التحكم بسرعة النبض
+      const speedDurations = {
+        slow: '1.45s',
+        normal: '1.08s',
+        fast: '0.68s',
+      };
+
+      function setBeatSpeed(speedKey) {
+        const duration = speedDurations[speedKey] || speedDurations.normal;
+        rootEl.style.setProperty('--beat-duration', duration);
+        speedButtons.forEach((btn) => {
+          btn.classList.toggle('is-selected', btn.dataset.speed === speedKey);
+        });
+      }
+
+      speedButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setBeatSpeed(btn.dataset.speed);
+        });
+      });
+
+      // تفعيل أو إخفاء الجسيمات
+      toggleSparklesBtn.addEventListener('click', () => {
+        sparklesEnabled = !sparklesEnabled;
+        sparklesCanvas.classList.toggle('sparkles-hidden', !sparklesEnabled);
+        toggleSparklesBtn.classList.toggle('is-selected', sparklesEnabled);
+        toggleSparklesBtn.setAttribute('aria-pressed', String(sparklesEnabled));
+        toggleSparklesBtn.textContent = sparklesEnabled ? '✦ الجسيمات: مفعّلة' : '✦ الجسيمات: متوقفة';
+      });
+
+      // فتح وإغلاق لوحة التخصيص
+      toggleCustomizeBtn.addEventListener('click', () => {
+        const isOpen = !customizeDrawer.classList.contains('hidden');
+        customizeDrawer.classList.toggle('hidden', isOpen);
+        toggleCustomizeBtn.setAttribute('aria-expanded', String(!isOpen));
+      });
+
+      customNameInput.addEventListener('input', (e) => {
+        renderName(e.target.value);
+      });
+
+      customMessageTextarea.addEventListener('input', (e) => {
+        const raw = e.target.value;
+        const lines = raw
+          .split(/\n+/)
+          .map((line) => line.trim())
+          .filter(Boolean);
+        currentParagraphs = lines.length > 0 ? lines : [...DEFAULT_PARAGRAPHS];
+        renderLetterParagraphs(currentParagraphs);
+      });
+
+      restoreDefaultsBtn.addEventListener('click', () => {
+        customNameInput.value = DEFAULT_NAME;
+        customMessageTextarea.value = DEFAULT_PARAGRAPHS.join('\n\n');
+        currentParagraphs = [...DEFAULT_PARAGRAPHS];
+        renderName(DEFAULT_NAME);
+        renderLetterParagraphs(currentParagraphs);
+      });
+
+      // إمالة ثلاثية الأبعاد للقلب عند تحريك المؤشر أو اللمس
+      function bindTiltInteraction(stageEl, tiltEl) {
+        if (!stageEl || !tiltEl) return;
+
+        function applyTilt(clientX, clientY) {
+          const rect = stageEl.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const nx = ((clientX - rect.left) / rect.width - 0.5) * 2;
+          const ny = ((clientY - rect.top) / rect.height - 0.5) * 2;
+          const rotateY = (nx * 16).toFixed(2);
+          const rotateX = (-ny * 16).toFixed(2);
+          tiltEl.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+        }
+
+        function resetTilt() {
+          tiltEl.style.transform = 'rotateX(0deg) rotateY(0deg)';
+        }
+
+        stageEl.addEventListener('mousemove', (e) => applyTilt(e.clientX, e.clientY));
+        stageEl.addEventListener('mouseleave', resetTilt);
+        stageEl.addEventListener(
+          'touchmove',
+          (e) => {
+            if (e.touches && e.touches[0]) {
+              applyTilt(e.touches[0].clientX, e.touches[0].clientY);
+            }
+          },
+          { passive: true }
+        );
+        stageEl.addEventListener('touchend', resetTilt);
+      }
+
+      bindTiltInteraction(
+        document.getElementById('gate-heart-stage'),
+        document.getElementById('gate-heart-tilt')
+      );
+      bindTiltInteraction(
+        document.getElementById('msg-heart-stage'),
+        document.getElementById('msg-heart-tilt')
+      );
+
+      // جسيمات وشرارات مضيئة على Canvas
+      let width = 0;
+      let height = 0;
+      let particles = [];
+      let rafId = null;
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        sparklesCanvas.width = Math.floor(width * dpr);
+        sparklesCanvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function createMote() {
+        return {
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: (Math.random() - 0.5) * 0.45,
+          vy: -(0.3 + Math.random() * 0.85),
+          size: 1.3 + Math.random() * 2.5,
+          alpha: 0.25 + Math.random() * 0.65,
+          phase: Math.random() * Math.PI * 2,
+          twinkle: 0.015 + Math.random() * 0.025,
+          isHeart: Math.random() < 0.22,
+          isGold: Math.random() < 0.35,
+        };
+      }
+
+      function initMotes() {
+        const count = Math.max(32, Math.min(85, Math.floor((width * height) / 16000)));
+        particles = Array.from({ length: count }, createMote);
+      }
+
+      function drawTinyHeart(x, y, size, alpha, fillStyle) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(size / 14, size / 14);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = fillStyle;
+        ctx.beginPath();
+        ctx.moveTo(0, 5);
+        ctx.bezierCurveTo(-7, -1, -11, -7, -6, -10);
+        ctx.bezierCurveTo(-2.5, -12, 0, -9, 0, -6.5);
+        ctx.bezierCurveTo(0, -9, 2.5, -12, 6, -10);
+        ctx.bezierCurveTo(11, -7, 7, -1, 0, 5);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function renderMotes() {
+        ctx.clearRect(0, 0, width, height);
+
+        if (sparklesEnabled) {
+          for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.phase += p.twinkle;
+
+            if (p.y < -20 || p.x < -30 || p.x > width + 30) {
+              particles[i] = createMote();
+              particles[i].y = height + 14;
+              continue;
+            }
+
+            const alpha = Math.max(0, Math.min(1, p.alpha * (0.55 + 0.45 * Math.sin(p.phase))));
+            const color = p.isGold ? '#fde68a' : '#fda4af';
+
+            if (p.isHeart) {
+              drawTinyHeart(p.x, p.y, p.size * 3.1, alpha * 0.85, color);
+            } else {
+              ctx.save();
+              ctx.globalAlpha = alpha;
+              ctx.fillStyle = color;
+              ctx.shadowColor = p.isGold ? '#f59e0b' : '#fb7185';
+              ctx.shadowBlur = 9;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+        }
+
+        rafId = requestAnimationFrame(renderMotes);
+      }
+
+      window.addEventListener('resize', () => {
+        resizeCanvas();
+        initMotes();
+      });
+
+      // تهيئة أولية
+      customMessageTextarea.value = DEFAULT_PARAGRAPHS.join('\n\n');
+      renderName(DEFAULT_NAME);
+      renderLetterParagraphs(DEFAULT_PARAGRAPHS);
+      setBeatSpeed('normal');
+      resizeCanvas();
+      initMotes();
+      renderMotes();
+
+      window.addEventListener('beforeunload', () => {
+        if (rafId) cancelAnimationFrame(rafId);
+      });
+    })();
+  </script>
+</body>
+</html>
